@@ -5,8 +5,20 @@
 <h1 align="center">NowTor</h1>
 
 <p align="center">
-  A minimal Python &amp; GTK4 toggle app to enable and disable <a href="https://onyks-os.github.io/ttp/#quick-usage">Transparent Tor Proxy (TTP)</a> with a single button that displays the live status inside.
-</p>
+  Tor VPN-like GUI for Linux. Reclaim your right to browse the internet without censorship. Freedom.
+</p>  
+
+---
+
+A minimal Python &amp; GTK4 toggle app to enable and disable  [Transparent Tor Proxy (TTP)](https://onyks-os.github.io/ttp/#quick-usage") with a single button that displays the live status inside.  
+
+## Why this app?    
+In Spain, massive blocks on Cloudflare are being implemented by telecommunications operators and VPN providers, such as Proton, under compulsion from LaLiga and Telefónica Audiovisual, following a ruling by a commercial court and the endorsement of the Constitutional Court.  
+As long as this censorship, along with other forms of censorship emerging in a Europe that increasingly fails to defend our rights, remains in place, this application offers users a convenient tool to reclaim their freedom.
+
+**(original)**  
+España está sufriendo bloqueos masivos a Cloudflare, ejecutados por operadoras de telefonía y proveedores de VPN como Proton que son obligados por LaLiga y Telefonica Audiovisual, gracias a una resolucion de un juzgado mercantil y el visto bueno del tribunal constitucional.  
+Mientras nadie acabe con esta censura y otras censuras que están surgiendo en la Europa que cada vez defiende menos nuestros derechos, esta aplicacion ofrece una utilidad comoda para los usuarios para reclamar su libertad.
 
 ## System Requirements
 
@@ -17,7 +29,7 @@
 
 ## Installation
 
-Packages for **Debian/Ubuntu** (`.deb`), **Fedora** (`.rpm`), and **Arch Linux** (`.pkg.tar.zst`) are published on [GitHub Releases](https://github.com/InledGroup/nowtor/releases) and deployed to the [Inled Repository](https://apt.inled.es).
+Packages for **Debian/Ubuntu** (`.deb`), **Fedora** (`.rpm`), and **Arch Linux** (`.pkg.tar.zst`) are published on [GitHub Releases](https://github.com/InledGroup/nowtor/releases) and deployed to the [Inled Repository](https://apt.inled.es). **It is recommended to set up the Inled repo to receive automatic updates**
 
 ### From Source (Virtual Environment)
 
@@ -37,4 +49,4 @@ nowtor
 ## Credits
 
 - Application icon by [macOSicons (KJTLU2bjSW)](https://macosicons.com/?icon=KJTLU2bjSW).
-- Powered by [Transparent Tor Proxy (TTP)](https://onyks-os.github.io/ttp/).
+- Powered by [Transparent Tor Proxy (TTP)](https://onyks-os.github.io/ttp/), the full implementation, our repo is only a UI, kudos!
