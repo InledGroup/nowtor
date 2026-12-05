@@ -34,7 +34,7 @@ jobs:
       - name: Install test dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-gi gir1.2-gtk-4.0 python3-pytest python3-pip
+          sudo apt-get install -y python3-gi gir1.2-gtk-4.0 python3-pytest python3-pip python3-hatchling
           python3 -m pip install --break-system-packages --no-build-isolation -e .
 
       - name: Run tests
