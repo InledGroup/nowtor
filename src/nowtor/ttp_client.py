@@ -9,6 +9,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 
 
 class TorState(Enum):
@@ -37,13 +38,13 @@ def find_ttp_binary() -> str | None:
     return shutil.which("ttp")
 
 
-def _extract_error(proc: subprocess.CompletedProcess[str]) -> str:
+def _extract_error(returncode: int, stdout: str, stderr: str) -> str:
     """Return a concise single-line error from a failed process."""
-    for stream in (proc.stderr, proc.stdout):
+    for stream in (stderr, stdout):
         lines = [line.strip() for line in (stream or "").splitlines() if line.strip()]
         if lines:
             return lines[-1]
-    return f"Error (exit code {proc.returncode})"
+    return f"Error (exit code {returncode})"
 
 
 def get_status() -> TorState:
@@ -82,10 +83,21 @@ def get_status() -> TorState:
     return TorState.INACTIVE
 
 
-def _run_privileged(args: list[str], timeout: int) -> subprocess.CompletedProcess[str]:
-    """Run a command directly if root, or via pkexec otherwise."""
+def _run_privileged(args: list[str], timeout: int) -> tuple[int, str, str]:
+    """Run a command directly if root, or via pkexec otherwise.
+
+    Uses temporary files instead of pipes so background daemons spawned by
+    `ttp start --watchdog` cannot hold stdout/stderr open after `ttp` exits.
+    """
     cmd = args if os.geteuid() == 0 else ["pkexec", *args]
-    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    with (
+        tempfile.TemporaryFile(mode="w+", encoding="utf-8", errors="replace") as out_f,
+        tempfile.TemporaryFile(mode="w+", encoding="utf-8", errors="replace") as err_f,
+    ):
+        proc = subprocess.run(cmd, stdout=out_f, stderr=err_f, timeout=timeout)
+        out_f.seek(0)
+        err_f.seek(0)
+        return proc.returncode, out_f.read(), err_f.read()
 
 
 def start_tor() -> TtpResult:
@@ -95,7 +107,7 @@ def start_tor() -> TtpResult:
         return TtpResult(ok=False, message="'ttp' command not found.")
 
     try:
-        proc = _run_privileged([ttp_bin, "start", "--watchdog"], timeout=210)
+        rc, out, err = _run_privileged([ttp_bin, "start", "--watchdog"], timeout=210)
     except subprocess.TimeoutExpired:
         return TtpResult(ok=False, message="Timed out waiting for Tor to start.")
     except FileNotFoundError:
@@ -104,11 +116,11 @@ def start_tor() -> TtpResult:
         return TtpResult(ok=False, message=str(exc))
 
     # TTP exit code 0 = verified up, 3 = up (check inconclusive).
-    if proc.returncode in (0, 3):
+    if rc in (0, 3):
         return TtpResult(ok=True)
-    if proc.returncode in (126, 127) and os.geteuid() != 0:
+    if rc in (126, 127) and os.geteuid() != 0:
         return TtpResult(ok=False, cancelled=True, message="Authentication cancelled.")
-    return TtpResult(ok=False, message=_extract_error(proc))
+    return TtpResult(ok=False, message=_extract_error(rc, out, err))
 
 
 def stop_tor() -> TtpResult:
@@ -118,7 +130,7 @@ def stop_tor() -> TtpResult:
         return TtpResult(ok=False, message="'ttp' command not found.")
 
     try:
-        proc = _run_privileged([ttp_bin, "stop"], timeout=60)
+        rc, out, err = _run_privileged([ttp_bin, "stop"], timeout=60)
     except subprocess.TimeoutExpired:
         return TtpResult(ok=False, message="Timed out waiting for Tor to stop.")
     except FileNotFoundError:
@@ -126,8 +138,8 @@ def stop_tor() -> TtpResult:
     except OSError as exc:
         return TtpResult(ok=False, message=str(exc))
 
-    if proc.returncode == 0:
+    if rc == 0:
         return TtpResult(ok=True)
-    if proc.returncode in (126, 127) and os.geteuid() != 0:
+    if rc in (126, 127) and os.geteuid() != 0:
         return TtpResult(ok=False, cancelled=True, message="Authentication cancelled.")
-    return TtpResult(ok=False, message=_extract_error(proc))
+    return TtpResult(ok=False, message=_extract_error(rc, out, err))

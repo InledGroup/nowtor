@@ -48,12 +48,8 @@ def test_start_tor_uses_pkexec_and_watchdog() -> None:
     ):
         res = start_tor()
         assert res.ok is True
-        mock_run.assert_called_once_with(
-            ["pkexec", "/opt/venv/bin/ttp", "start", "--watchdog"],
-            capture_output=True,
-            text=True,
-            timeout=210,
-        )
+        assert mock_run.call_args.args[0] == ["pkexec", "/opt/venv/bin/ttp", "start", "--watchdog"]
+        assert mock_run.call_args.kwargs["timeout"] == 210
 
 
 def test_start_tor_accepts_inconclusive_exit_code_3() -> None:

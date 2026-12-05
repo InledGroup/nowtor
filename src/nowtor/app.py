@@ -9,55 +9,60 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
-from gi.repository import Gdk, GLib, Gtk
+from gi.repository import Gdk, GLib, Gtk, Pango
 
-from nowtor.ttp_client import TorState, get_status, start_tor, stop_tor
+from nowtor.ttp_client import TorState, TtpResult, get_status, start_tor, stop_tor
 
 LOGO_PATH = Path(__file__).resolve().parent / "assets" / "nowtor.png"
 
 APP_CSS = """
 window.nowtor-window {
-    background-color: #15151b;
     color: #f4f4f8;
+    transition: background-image 220ms ease;
+}
+
+window.nowtor-window.inactive {
+    background-image: linear-gradient(165deg, #242431, #191923);
+}
+
+window.nowtor-window.active {
+    background-image: linear-gradient(165deg, #7d4698, #4b2264);
+}
+
+window.nowtor-window.busy {
+    background-image: linear-gradient(165deg, #352d46, #221c2d);
+}
+
+headerbar.nowtor-header {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    min-height: 36px;
+    padding: 4px 6px 0 6px;
 }
 
 button.tor-toggle {
-    border-radius: 36px;
-    padding: 22px;
-    border: 2px solid rgba(255, 255, 255, 0.10);
-    transition: all 200ms ease;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 4px 20px 20px 20px;
+    color: inherit;
+    transition: background-color 180ms ease;
 }
 
-button.tor-toggle.inactive {
-    background-image: linear-gradient(165deg, #252532, #1b1b24);
-    color: #f0f0f6;
+button.tor-toggle:hover {
+    background-color: rgba(255, 255, 255, 0.04);
 }
 
-button.tor-toggle.inactive:hover {
-    background-image: linear-gradient(165deg, #2e2e3f, #22222e);
-    border-color: rgba(192, 132, 252, 0.55);
-}
-
-button.tor-toggle.active {
-    background-image: linear-gradient(165deg, #7d4698, #4f2568);
-    border-color: #c084fc;
-    color: #ffffff;
-    box-shadow: 0 0 36px rgba(168, 85, 247, 0.45);
-}
-
-button.tor-toggle.active:hover {
-    background-image: linear-gradient(165deg, #8b52a8, #5c2c78);
-}
-
-button.tor-toggle.busy {
-    background-image: linear-gradient(165deg, #342c44, #231e2e);
-    border-color: rgba(250, 204, 21, 0.6);
-    color: #fef3c7;
+button.tor-toggle:active {
+    background-color: rgba(0, 0, 0, 0.10);
 }
 
 label.tor-title {
-    font-size: 19px;
+    font-size: 20px;
     font-weight: 700;
     letter-spacing: -0.2px;
 }
@@ -65,7 +70,7 @@ label.tor-title {
 box.tor-pill {
     padding: 5px 14px;
     border-radius: 999px;
-    background-color: rgba(0, 0, 0, 0.30);
+    background-color: rgba(0, 0, 0, 0.28);
 }
 
 label.tor-dot {
@@ -91,7 +96,8 @@ label.tor-state {
 
 label.tor-error {
     color: #fca5a5;
-    font-size: 12px;
+    font-size: 11px;
+    padding: 0 16px 12px 16px;
 }
 
 image.tor-logo-dim {
@@ -128,30 +134,32 @@ STATE_UI = {
 
 
 class NowTorWindow(Gtk.ApplicationWindow):
-    """Main window containing a single large Tor toggle button."""
+    """Compact full-bleed window with integrated controls and one toggle button."""
 
     def __init__(self, app: Gtk.Application) -> None:
         super().__init__(application=app, title="NowTor")
-        self.set_default_size(296, 308)
+        self.set_default_size(268, 276)
+        self.set_size_request(268, 276)
         self.set_resizable(False)
         self.add_css_class("nowtor-window")
+
+        header = Gtk.HeaderBar()
+        header.add_css_class("nowtor-header")
+        header.set_show_title_buttons(True)
+        header.set_title_widget(Gtk.Box())
+        self.set_titlebar(header)
 
         self._state = TorState.INACTIVE
         self._busy = False
 
         root = Gtk.Box(
             orientation=Gtk.Orientation.VERTICAL,
-            spacing=14,
-            halign=Gtk.Align.CENTER,
-            valign=Gtk.Align.CENTER,
+            spacing=0,
+            hexpand=True,
+            vexpand=True,
         )
-        root.set_margin_top(22)
-        root.set_margin_bottom(22)
-        root.set_margin_start(22)
-        root.set_margin_end(22)
 
-        self._button = Gtk.Button()
-        self._button.set_size_request(236, 236)
+        self._button = Gtk.Button(hexpand=True, vexpand=True)
         self._button.add_css_class("tor-toggle")
         self._button.connect("clicked", self._on_toggle_clicked)
 
@@ -162,9 +170,9 @@ class NowTorWindow(Gtk.ApplicationWindow):
             valign=Gtk.Align.CENTER,
         )
 
-        self._icon = Gtk.Image(pixel_size=84)
+        self._icon = Gtk.Image(pixel_size=88)
         self._spinner = Gtk.Spinner()
-        self._spinner.set_size_request(84, 84)
+        self._spinner.set_size_request(88, 88)
         self._spinner.set_visible(False)
 
         self._title_label = Gtk.Label()
@@ -195,7 +203,10 @@ class NowTorWindow(Gtk.ApplicationWindow):
         self._error_label = Gtk.Label()
         self._error_label.add_css_class("tor-error")
         self._error_label.set_wrap(True)
-        self._error_label.set_max_width_chars(30)
+        self._error_label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        self._error_label.set_max_width_chars(28)
+        self._error_label.set_lines(2)
+        self._error_label.set_ellipsize(Pango.EllipsizeMode.END)
         self._error_label.set_justify(Gtk.Justification.CENTER)
         self._error_label.set_visible(False)
 
@@ -212,9 +223,9 @@ class NowTorWindow(Gtk.ApplicationWindow):
         css_class, icon_name, title, badge = STATE_UI[state]
 
         for cls in ("inactive", "active", "busy"):
-            self._button.remove_css_class(cls)
+            self.remove_css_class(cls)
             self._dot_label.remove_css_class(cls)
-        self._button.add_css_class(css_class)
+        self.add_css_class(css_class)
         self._dot_label.add_css_class(css_class)
 
         is_busy = state in (TorState.ACTIVATING, TorState.DEACTIVATING)
@@ -255,7 +266,10 @@ class NowTorWindow(Gtk.ApplicationWindow):
 
     def _refresh_status_async(self) -> None:
         def worker() -> None:
-            current = get_status()
+            try:
+                current = get_status()
+            except Exception:
+                current = TorState.INACTIVE
             GLib.idle_add(self._on_status_refreshed, current)
 
         threading.Thread(target=worker, daemon=True).start()
@@ -274,8 +288,14 @@ class NowTorWindow(Gtk.ApplicationWindow):
         self._apply_state(TorState.ACTIVATING if turning_on else TorState.DEACTIVATING)
 
         def worker() -> None:
-            result = start_tor() if turning_on else stop_tor()
-            actual_state = get_status()
+            try:
+                result = start_tor() if turning_on else stop_tor()
+            except Exception as exc:
+                result = TtpResult(ok=False, message=str(exc))
+            try:
+                actual_state = get_status()
+            except Exception:
+                actual_state = TorState.INACTIVE
             GLib.idle_add(self._on_action_finished, result.ok, result.message, actual_state)
 
         threading.Thread(target=worker, daemon=True).start()
