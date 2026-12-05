@@ -33,13 +33,9 @@ window.nowtor-window.busy {
     background-image: linear-gradient(165deg, #352d46, #221c2d);
 }
 
-headerbar.nowtor-header {
-    background-color: transparent;
-    background-image: none;
-    border: none;
-    box-shadow: none;
-    min-height: 36px;
-    padding: 4px 6px 0 6px;
+windowcontrols.nowtor-controls {
+    padding: 0;
+    margin: 0;
 }
 
 button.tor-toggle {
@@ -48,7 +44,7 @@ button.tor-toggle {
     border: none;
     border-radius: 0;
     box-shadow: none;
-    padding: 4px 20px 20px 20px;
+    padding: 28px 20px 20px 20px;
     color: inherit;
     transition: background-color 180ms ease;
 }
@@ -133,24 +129,49 @@ STATE_UI = {
 }
 
 
+def _build_window_controls_bar() -> Gtk.WindowHandle:
+    """Create a slim draggable top overlay with native window controls."""
+    handle = Gtk.WindowHandle(hexpand=True, valign=Gtk.Align.START)
+    bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, hexpand=True)
+    bar.set_margin_top(8)
+    bar.set_margin_start(10)
+    bar.set_margin_end(10)
+
+    settings = Gtk.Settings.get_default()
+    layout = settings.get_property("gtk-decoration-layout") if settings else ":close"
+    left_side = bool(layout and layout.split(":", 1)[0].strip())
+
+    controls = Gtk.WindowControls(
+        side=Gtk.PackType.START if left_side else Gtk.PackType.END
+    )
+    controls.add_css_class("nowtor-controls")
+    controls.set_halign(Gtk.Align.START if left_side else Gtk.Align.END)
+    controls.set_hexpand(True)
+
+    bar.append(controls)
+    handle.set_child(bar)
+    return handle
+
+
 class NowTorWindow(Gtk.ApplicationWindow):
     """Compact full-bleed window with integrated controls and one toggle button."""
 
     def __init__(self, app: Gtk.Application) -> None:
         super().__init__(application=app, title="NowTor")
-        self.set_default_size(268, 276)
-        self.set_size_request(268, 276)
+        self.set_default_size(264, 264)
+        self.set_size_request(264, 264)
         self.set_resizable(False)
         self.add_css_class("nowtor-window")
 
-        header = Gtk.HeaderBar()
-        header.add_css_class("nowtor-header")
-        header.set_show_title_buttons(True)
-        header.set_title_widget(Gtk.Box())
-        self.set_titlebar(header)
+        # Keep CSD rounded corners without a tall titlebar.
+        empty_titlebar = Gtk.Box()
+        empty_titlebar.set_size_request(0, 0)
+        self.set_titlebar(empty_titlebar)
 
         self._state = TorState.INACTIVE
         self._busy = False
+
+        overlay = Gtk.Overlay(hexpand=True, vexpand=True)
 
         root = Gtk.Box(
             orientation=Gtk.Orientation.VERTICAL,
@@ -212,7 +233,10 @@ class NowTorWindow(Gtk.ApplicationWindow):
 
         root.append(self._button)
         root.append(self._error_label)
-        self.set_child(root)
+
+        overlay.set_child(root)
+        overlay.add_overlay(_build_window_controls_bar())
+        self.set_child(overlay)
 
         self.connect("notify::is-active", self._on_window_focus)
         self._apply_state(TorState.INACTIVE)

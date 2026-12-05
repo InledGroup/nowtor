@@ -135,12 +135,16 @@ jobs:
           generate_release_notes: true
           files: dist/*
 
-      - name: Notify Inled APT Repo
+      - name: Notify Inled Repo (DEB, RPM & Arch)
         run: |
-          DEB_FILE="$(basename dist/*.deb)"
-          PACKAGE_URL="https://github.com/${{ github.repository }}/releases/download/${{ needs.test.outputs.tag }}/${DEB_FILE}"
-          curl --fail-with-body -X POST \
-            -H "Accept: application/vnd.github.v3+json" \
-            -H "Authorization: token ${{ secrets.APT_PAT }}" \
-            https://api.github.com/repos/InledGroup/apt/dispatches \
-            -d "{\"event_type\": \"package_upload\", \"client_payload\": {\"package_url\": \"${PACKAGE_URL}\"}}"
+          for pkg in dist/*.deb dist/*.rpm dist/*.pkg.tar.zst; do
+            [ -f "$pkg" ] || continue
+            PKG_FILE="$(basename "$pkg")"
+            PACKAGE_URL="https://github.com/${{ github.repository }}/releases/download/${{ needs.test.outputs.tag }}/${PKG_FILE}"
+            echo "Dispatching ${PACKAGE_URL}..."
+            curl --fail-with-body -X POST \
+              -H "Accept: application/vnd.github.v3+json" \
+              -H "Authorization: token ${{ secrets.APT_PAT }}" \
+              https://api.github.com/repos/InledGroup/apt/dispatches \
+              -d "{\"event_type\": \"package_upload\", \"client_payload\": {\"package_url\": \"${PACKAGE_URL}\"}}"
+          done

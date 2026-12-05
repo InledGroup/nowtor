@@ -1,32 +1,40 @@
-# NowTor
+<p align="center">
+  <img src="src/nowtor/assets/nowtor.png" alt="NowTor Logo" width="128" />
+</p>
 
-Aplicación sencilla en Python y GTK4 para activar y desactivar [Transparent Tor Proxy (TTP)](https://onyks-os.github.io/ttp/#quick-usage) con un solo botón grande que muestra el estado en su interior.
+<h1 align="center">NowTor</h1>
 
-## Requisitos del sistema
+<p align="center">
+  A minimal Python &amp; GTK4 toggle app to enable and disable <a href="https://onyks-os.github.io/ttp/#quick-usage">Transparent Tor Proxy (TTP)</a> with a single button that displays the live status inside.
+</p>
 
-- Linux con `systemd` y `nftables`
-- `tor` y `polkit` (`pkexec`)
+## System Requirements
+
+- Linux with `systemd` and `nftables`
+- `tor` and `polkit` (`pkexec`)
 - Python >= 3.12
-- GTK4 y PyGObject (`python-gobject` / `python3-gi`)
+- GTK4 and PyGObject (`python3-gi` / `python-gobject`)
 
-## Instalación
+## Installation
 
-Se recomienda instalarlo en un entorno virtual con acceso a los paquetes GTK del sistema:
+Packages for **Debian/Ubuntu** (`.deb`), **Fedora** (`.rpm`), and **Arch Linux** (`.pkg.tar.zst`) are published on [GitHub Releases](https://github.com/InledGroup/nowtor/releases) and deployed to the [Inled Repository](https://apt.inled.es).
+
+### From Source (Virtual Environment)
 
 ```bash
 python3 -m venv --system-site-packages .venv
 .venv/bin/pip install .
 ```
 
-Esto instalará automáticamente `transparent-tor-proxy` (`ttp`) como dependencia.
+This automatically installs `transparent-tor-proxy` (`ttp`) as a dependency.
 
-## Uso
+## Usage
 
 ```bash
 nowtor
 ```
 
-## Créditos
+## Credits
 
-- Icono de la aplicación por [macOSicons (KJTLU2bjSW)](https://macosicons.com/?icon=KJTLU2bjSW).
-
+- Application icon by [macOSicons (KJTLU2bjSW)](https://macosicons.com/?icon=KJTLU2bjSW).
+- Powered by [Transparent Tor Proxy (TTP)](https://onyks-os.github.io/ttp/).
