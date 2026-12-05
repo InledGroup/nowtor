@@ -70,7 +70,7 @@ jobs:
 
       - name: Install RPM packaging tools
         run: |
-          dnf install -y rpm-build python3-pip python3-wheel python3-installer python3-hatchling
+          dnf install -y rpm-build python3-rpm-macros python3-pip python3-wheel python3-installer python3-hatchling
 
       - name: Build .rpm package
         run: |
@@ -107,7 +107,7 @@ jobs:
           su - builder -c "
             cd /home/builder/nowtor/packaging
             sed -i 's/^pkgver=.*/pkgver=${{ needs.test.outputs.version }}/' PKGBUILD
-            makepkg -sf --noconfirm
+            makepkg -df --noconfirm
           "
           mkdir -p dist
           cp /home/builder/nowtor/packaging/*.pkg.tar.zst dist/
