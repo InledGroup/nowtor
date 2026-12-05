@@ -29,7 +29,7 @@ for sp in "$PKG_ROOT"/usr/lib/python*/site-packages; do
   fi
 done
 
-install -Dm644 "$ROOT_DIR/packaging/nowtor.desktop" "$PKG_ROOT/usr/share/applications/nowtor.desktop"
+install -Dm644 "$ROOT_DIR/packaging/nowtor.desktop" "$PKG_ROOT/usr/share/applications/io.github.nowtor.App.desktop"
 install -Dm644 "$ROOT_DIR/src/nowtor/assets/nowtor.png" "$PKG_ROOT/usr/share/icons/hicolor/256x256/apps/nowtor.png"
 
 cat > "$PKG_ROOT/DEBIAN/control" <<EOF

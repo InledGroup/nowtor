@@ -1,5 +1,5 @@
 pkgname=nowtor
-pkgver=0.1.3
+pkgver=0.1.4
 pkgrel=1
 pkgdesc="Simple GTK4 toggle app for Transparent Tor Proxy (TTP)"
 arch=('any')
@@ -35,6 +35,6 @@ package() {
   for whl in "$srcdir/wheels"/*.whl; do
     python -m installer --destdir="$pkgdir" "$whl"
   done
-  install -Dm644 "$startdir/nowtor.desktop" "$pkgdir/usr/share/applications/nowtor.desktop"
+  install -Dm644 "$startdir/nowtor.desktop" "$pkgdir/usr/share/applications/io.github.nowtor.App.desktop"
   install -Dm644 "$startdir/../src/nowtor/assets/nowtor.png" "$pkgdir/usr/share/icons/hicolor/256x256/apps/nowtor.png"
 }

@@ -8,3 +8,4 @@ Type=Application
 Categories=Network;Security;Utility;
 Keywords=tor;proxy;ttp;privacy;
 StartupNotify=true
+StartupWMClass=io.github.nowtor.App

@@ -43,7 +43,7 @@ python3 -m pip wheel --no-deps --no-build-isolation --wheel-dir %{_builddir}/whe
 for whl in %{_builddir}/wheels/*.whl; do
   python3 -m installer --destdir=%{buildroot} --prefix=/usr "$whl"
 done
-install -Dm644 %{_builddir}/nowtor-src/packaging/nowtor.desktop %{buildroot}%{_datadir}/applications/nowtor.desktop
+install -Dm644 %{_builddir}/nowtor-src/packaging/nowtor.desktop %{buildroot}%{_datadir}/applications/io.github.nowtor.App.desktop
 install -Dm644 %{_builddir}/nowtor-src/src/nowtor/assets/nowtor.png %{buildroot}%{_datadir}/icons/hicolor/256x256/apps/nowtor.png
 
 %files
@@ -52,5 +52,5 @@ install -Dm644 %{_builddir}/nowtor-src/src/nowtor/assets/nowtor.png %{buildroot}
 %{python3_sitelib}/nowtor*
 %{python3_sitelib}/ttp*
 %{python3_sitelib}/transparent_tor_proxy*
-%{_datadir}/applications/nowtor.desktop
+%{_datadir}/applications/io.github.nowtor.App.desktop
 %{_datadir}/icons/hicolor/256x256/apps/nowtor.png
