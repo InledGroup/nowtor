@@ -1,6 +1,6 @@
 [Desktop Entry]
 Name=NowTor
-Comment=Activar o desactivar Transparent Tor Proxy (TTP)
+Comment=Toggle Transparent Tor Proxy (TTP) on or off
 Exec=nowtor
 Icon=nowtor
 Terminal=false

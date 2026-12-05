@@ -74,4 +74,4 @@ def test_stop_tor_handles_pkexec_cancel() -> None:
         res = stop_tor()
         assert res.ok is False
         assert res.cancelled is True
-        assert "cancelada" in res.message.lower()
+        assert "cancelled" in res.message.lower()

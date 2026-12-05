@@ -1,5 +1,5 @@
 pkgname=nowtor
-pkgver=0.1.0
+pkgver=0.1.1
 pkgrel=1
 pkgdesc="Simple GTK4 toggle app for Transparent Tor Proxy (TTP)"
 arch=('any')

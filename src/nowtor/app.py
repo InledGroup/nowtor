@@ -17,58 +17,76 @@ LOGO_PATH = Path(__file__).resolve().parent / "assets" / "nowtor.png"
 
 APP_CSS = """
 window.nowtor-window {
-    background-color: #16161d;
-    color: #f2f2f7;
+    background-color: #15151b;
+    color: #f4f4f8;
 }
 
 button.tor-toggle {
-    border-radius: 999px;
-    min-width: 210px;
-    min-height: 210px;
-    padding: 20px;
-    border: 3px solid rgba(255, 255, 255, 0.12);
-    transition: all 220ms ease;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    border-radius: 36px;
+    padding: 22px;
+    border: 2px solid rgba(255, 255, 255, 0.10);
+    transition: all 200ms ease;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 }
 
 button.tor-toggle.inactive {
-    background: linear-gradient(160deg, #272736, #1e1e2a);
-    color: #e5e5ef;
+    background-image: linear-gradient(165deg, #252532, #1b1b24);
+    color: #f0f0f6;
 }
 
 button.tor-toggle.inactive:hover {
-    background: linear-gradient(160deg, #323246, #252534);
-    border-color: rgba(167, 139, 250, 0.55);
+    background-image: linear-gradient(165deg, #2e2e3f, #22222e);
+    border-color: rgba(192, 132, 252, 0.55);
 }
 
 button.tor-toggle.active {
-    background: linear-gradient(160deg, #7d4698, #582c70);
+    background-image: linear-gradient(165deg, #7d4698, #4f2568);
     border-color: #c084fc;
     color: #ffffff;
-    box-shadow: 0 0 32px rgba(168, 85, 247, 0.45);
+    box-shadow: 0 0 36px rgba(168, 85, 247, 0.45);
 }
 
 button.tor-toggle.active:hover {
-    background: linear-gradient(160deg, #8b52a8, #643380);
+    background-image: linear-gradient(165deg, #8b52a8, #5c2c78);
 }
 
 button.tor-toggle.busy {
-    background: linear-gradient(160deg, #3b334a, #282334);
-    border-color: rgba(250, 204, 21, 0.65);
+    background-image: linear-gradient(165deg, #342c44, #231e2e);
+    border-color: rgba(250, 204, 21, 0.6);
     color: #fef3c7;
 }
 
 label.tor-title {
-    font-size: 18px;
+    font-size: 19px;
     font-weight: 700;
+    letter-spacing: -0.2px;
+}
+
+box.tor-pill {
+    padding: 5px 14px;
+    border-radius: 999px;
+    background-color: rgba(0, 0, 0, 0.30);
+}
+
+label.tor-dot {
+    font-size: 10px;
+}
+
+label.tor-dot.inactive {
+    color: #9ca3af;
+}
+
+label.tor-dot.active {
+    color: #4ade80;
+}
+
+label.tor-dot.busy {
+    color: #facc15;
 }
 
 label.tor-state {
     font-size: 12px;
     font-weight: 600;
-    padding: 4px 12px;
-    border-radius: 999px;
-    background-color: rgba(0, 0, 0, 0.25);
 }
 
 label.tor-error {
@@ -77,7 +95,7 @@ label.tor-error {
 }
 
 image.tor-logo-dim {
-    opacity: 0.65;
+    opacity: 0.72;
 }
 """
 
@@ -85,26 +103,26 @@ STATE_UI = {
     TorState.INACTIVE: (
         "inactive",
         "network-offline-symbolic",
-        "Activar Tor",
-        "Desactivado",
+        "Enable Tor",
+        "Disconnected",
     ),
     TorState.ACTIVE: (
         "active",
         "security-high-symbolic",
-        "Desactivar Tor",
-        "Activo · TTP",
+        "Disable Tor",
+        "Protected · TTP",
     ),
     TorState.ACTIVATING: (
         "busy",
         None,
-        "Activando...",
-        "Conectando a Tor",
+        "Connecting...",
+        "Starting Tor",
     ),
     TorState.DEACTIVATING: (
         "busy",
         None,
-        "Desactivando...",
-        "Restaurando red",
+        "Disconnecting...",
+        "Restoring network",
     ),
 }
 
@@ -114,7 +132,7 @@ class NowTorWindow(Gtk.ApplicationWindow):
 
     def __init__(self, app: Gtk.Application) -> None:
         super().__init__(application=app, title="NowTor")
-        self.set_default_size(320, 340)
+        self.set_default_size(296, 308)
         self.set_resizable(False)
         self.add_css_class("nowtor-window")
 
@@ -123,47 +141,61 @@ class NowTorWindow(Gtk.ApplicationWindow):
 
         root = Gtk.Box(
             orientation=Gtk.Orientation.VERTICAL,
-            spacing=16,
+            spacing=14,
             halign=Gtk.Align.CENTER,
             valign=Gtk.Align.CENTER,
         )
-        root.set_margin_top(24)
-        root.set_margin_bottom(24)
-        root.set_margin_start(24)
-        root.set_margin_end(24)
+        root.set_margin_top(22)
+        root.set_margin_bottom(22)
+        root.set_margin_start(22)
+        root.set_margin_end(22)
 
         self._button = Gtk.Button()
+        self._button.set_size_request(236, 236)
         self._button.add_css_class("tor-toggle")
         self._button.connect("clicked", self._on_toggle_clicked)
 
         btn_box = Gtk.Box(
             orientation=Gtk.Orientation.VERTICAL,
-            spacing=10,
+            spacing=12,
             halign=Gtk.Align.CENTER,
             valign=Gtk.Align.CENTER,
         )
 
-        self._icon = Gtk.Image(pixel_size=64)
+        self._icon = Gtk.Image(pixel_size=84)
         self._spinner = Gtk.Spinner()
-        self._spinner.set_size_request(64, 64)
+        self._spinner.set_size_request(84, 84)
         self._spinner.set_visible(False)
 
         self._title_label = Gtk.Label()
         self._title_label.add_css_class("tor-title")
 
+        pill = Gtk.Box(
+            orientation=Gtk.Orientation.HORIZONTAL,
+            spacing=6,
+            halign=Gtk.Align.CENTER,
+        )
+        pill.add_css_class("tor-pill")
+
+        self._dot_label = Gtk.Label(label="●")
+        self._dot_label.add_css_class("tor-dot")
+
         self._state_label = Gtk.Label()
         self._state_label.add_css_class("tor-state")
+
+        pill.append(self._dot_label)
+        pill.append(self._state_label)
 
         btn_box.append(self._icon)
         btn_box.append(self._spinner)
         btn_box.append(self._title_label)
-        btn_box.append(self._state_label)
+        btn_box.append(pill)
         self._button.set_child(btn_box)
 
         self._error_label = Gtk.Label()
         self._error_label.add_css_class("tor-error")
         self._error_label.set_wrap(True)
-        self._error_label.set_max_width_chars(32)
+        self._error_label.set_max_width_chars(30)
         self._error_label.set_justify(Gtk.Justification.CENTER)
         self._error_label.set_visible(False)
 
@@ -181,7 +213,9 @@ class NowTorWindow(Gtk.ApplicationWindow):
 
         for cls in ("inactive", "active", "busy"):
             self._button.remove_css_class(cls)
+            self._dot_label.remove_css_class(cls)
         self._button.add_css_class(css_class)
+        self._dot_label.add_css_class(css_class)
 
         is_busy = state in (TorState.ACTIVATING, TorState.DEACTIVATING)
         self._busy = is_busy

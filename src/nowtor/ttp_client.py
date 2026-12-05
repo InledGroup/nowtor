@@ -43,7 +43,7 @@ def _extract_error(proc: subprocess.CompletedProcess[str]) -> str:
         lines = [line.strip() for line in (stream or "").splitlines() if line.strip()]
         if lines:
             return lines[-1]
-    return f"Error (código {proc.returncode})"
+    return f"Error (exit code {proc.returncode})"
 
 
 def get_status() -> TorState:
@@ -92,14 +92,14 @@ def start_tor() -> TtpResult:
     """Start a TTP session with the integrity watchdog enabled."""
     ttp_bin = find_ttp_binary()
     if not ttp_bin:
-        return TtpResult(ok=False, message="No se encontró el comando 'ttp'.")
+        return TtpResult(ok=False, message="'ttp' command not found.")
 
     try:
         proc = _run_privileged([ttp_bin, "start", "--watchdog"], timeout=210)
     except subprocess.TimeoutExpired:
-        return TtpResult(ok=False, message="Tiempo de espera agotado al iniciar Tor.")
+        return TtpResult(ok=False, message="Timed out waiting for Tor to start.")
     except FileNotFoundError:
-        return TtpResult(ok=False, message="No se encontró 'pkexec' para pedir permisos.")
+        return TtpResult(ok=False, message="'pkexec' not found for privilege elevation.")
     except OSError as exc:
         return TtpResult(ok=False, message=str(exc))
 
@@ -107,7 +107,7 @@ def start_tor() -> TtpResult:
     if proc.returncode in (0, 3):
         return TtpResult(ok=True)
     if proc.returncode in (126, 127) and os.geteuid() != 0:
-        return TtpResult(ok=False, cancelled=True, message="Autenticación cancelada.")
+        return TtpResult(ok=False, cancelled=True, message="Authentication cancelled.")
     return TtpResult(ok=False, message=_extract_error(proc))
 
 
@@ -115,19 +115,19 @@ def stop_tor() -> TtpResult:
     """Stop the active TTP session and restore networking."""
     ttp_bin = find_ttp_binary()
     if not ttp_bin:
-        return TtpResult(ok=False, message="No se encontró el comando 'ttp'.")
+        return TtpResult(ok=False, message="'ttp' command not found.")
 
     try:
         proc = _run_privileged([ttp_bin, "stop"], timeout=60)
     except subprocess.TimeoutExpired:
-        return TtpResult(ok=False, message="Tiempo de espera agotado al detener Tor.")
+        return TtpResult(ok=False, message="Timed out waiting for Tor to stop.")
     except FileNotFoundError:
-        return TtpResult(ok=False, message="No se encontró 'pkexec' para pedir permisos.")
+        return TtpResult(ok=False, message="'pkexec' not found for privilege elevation.")
     except OSError as exc:
         return TtpResult(ok=False, message=str(exc))
 
     if proc.returncode == 0:
         return TtpResult(ok=True)
     if proc.returncode in (126, 127) and os.geteuid() != 0:
-        return TtpResult(ok=False, cancelled=True, message="Autenticación cancelada.")
+        return TtpResult(ok=False, cancelled=True, message="Authentication cancelled.")
     return TtpResult(ok=False, message=_extract_error(proc))
