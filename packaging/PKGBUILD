@@ -1,0 +1,40 @@
+pkgname=nowtor
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Simple GTK4 toggle app for Transparent Tor Proxy (TTP)"
+arch=('any')
+url="https://onyks-os.github.io/ttp/"
+license=('MIT')
+depends=(
+  'python>=3.12'
+  'python-gobject'
+  'gtk4'
+  'python-typer'
+  'python-rich'
+  'python-stem'
+  'tor'
+  'nftables'
+  'polkit'
+)
+makedepends=(
+  'python-pip'
+  'python-build'
+  'python-installer'
+  'python-wheel'
+  'python-hatchling'
+)
+
+build() {
+  cd "$startdir/.."
+  mkdir -p "$srcdir/wheels"
+  python -m pip download --no-deps --dest "$srcdir/wheels" "transparent-tor-proxy>=0.5.2"
+  python -m build --wheel --no-isolation --outdir "$srcdir/wheels"
+}
+
+package() {
+  for whl in "$srcdir/wheels"/*.whl; do
+    python -m installer --destdir="$pkgdir" "$whl"
+  done
+  install -Dm644 "$startdir/nowtor.desktop" "$pkgdir/usr/share/applications/nowtor.desktop"
+  install -Dm644 "$startdir/../src/nowtor/assets/nowtor.png" "$pkgdir/usr/share/icons/hicolor/256x256/apps/nowtor.png"
+}

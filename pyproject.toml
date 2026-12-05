@@ -1,0 +1,28 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "nowtor"
+version = "0.1.0"
+description = "Simple GTK4 toggle app for Transparent Tor Proxy (TTP)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "transparent-tor-proxy>=0.5.2",
+]
+
+[project.scripts]
+nowtor = "nowtor.app:main"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/nowtor"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=NowTor
+Comment=Activar o desactivar Transparent Tor Proxy (TTP)
+Exec=nowtor
+Icon=nowtor
+Terminal=false
+Type=Application
+Categories=Network;Security;Utility;
+Keywords=tor;proxy;ttp;privacy;
+StartupNotify=true

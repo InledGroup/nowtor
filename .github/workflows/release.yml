@@ -1,0 +1,146 @@
+name: Build, Release & Deploy to Inled APT
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Determine version and tag
+        id: meta
+        run: |
+          if [[ "${{ github.ref_type }}" == "tag" ]]; then
+            TAG="${{ github.ref_name }}"
+            VERSION="${TAG#v}"
+          else
+            VERSION="$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+            TAG="v${VERSION}"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Install test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-gi gir1.2-gtk-4.0 python3-pytest python3-pip
+          python3 -m pip install --break-system-packages --no-build-isolation -e .
+
+      - name: Run tests
+        run: pytest -v
+
+  build-deb:
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Debian packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dpkg-dev python3-pip python3-wheel python3-installer python3-hatchling
+
+      - name: Build .deb package
+        run: bash packaging/build-deb.sh "${{ needs.test.outputs.version }}" dist
+
+      - name: Upload .deb artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: deb-package
+          path: dist/*.deb
+
+  build-rpm:
+    needs: test
+    runs-on: ubuntu-24.04
+    container:
+      image: fedora:42
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install RPM packaging tools
+        run: |
+          dnf install -y rpm-build python3-pip python3-wheel python3-installer python3-hatchling
+
+      - name: Build .rpm package
+        run: |
+          mkdir -p ~/rpmbuild/SOURCES ~/rpmbuild/SPECS dist
+          cp -a . ~/rpmbuild/SOURCES/nowtor-src
+          rm -rf ~/rpmbuild/SOURCES/nowtor-src/.git ~/rpmbuild/SOURCES/nowtor-src/.venv
+          rpmbuild -bb --define "_version ${{ needs.test.outputs.version }}" packaging/nowtor.spec
+          cp ~/rpmbuild/RPMS/noarch/*.rpm dist/
+
+      - name: Upload .rpm artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rpm-package
+          path: dist/*.rpm
+
+  build-arch:
+    needs: test
+    runs-on: ubuntu-24.04
+    container:
+      image: archlinux:latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Arch packaging tools
+        run: |
+          pacman -Syu --noconfirm --needed base-devel python-pip python-build python-installer python-wheel python-hatchling
+
+      - name: Build .pkg.tar.zst package
+        run: |
+          useradd -m builder
+          cp -a . /home/builder/nowtor
+          rm -rf /home/builder/nowtor/.git /home/builder/nowtor/.venv
+          chown -R builder:builder /home/builder/nowtor
+          su - builder -c "
+            cd /home/builder/nowtor/packaging
+            sed -i 's/^pkgver=.*/pkgver=${{ needs.test.outputs.version }}/' PKGBUILD
+            makepkg -sf --noconfirm
+          "
+          mkdir -p dist
+          cp /home/builder/nowtor/packaging/*.pkg.tar.zst dist/
+
+      - name: Upload Arch artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: arch-package
+          path: dist/*.pkg.tar.zst
+
+  release:
+    needs: [test, build-deb, build-rpm, build-arch]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download built packages
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.test.outputs.tag }}
+          generate_release_notes: true
+          files: dist/*
+
+      - name: Notify Inled APT Repo
+        run: |
+          DEB_FILE="$(basename dist/*.deb)"
+          PACKAGE_URL="https://github.com/${{ github.repository }}/releases/download/${{ needs.test.outputs.tag }}/${DEB_FILE}"
+          curl --fail-with-body -X POST \
+            -H "Accept: application/vnd.github.v3+json" \
+            -H "Authorization: token ${{ secrets.APT_PAT }}" \
+            https://api.github.com/repos/InledGroup/apt/dispatches \
+            -d "{\"event_type\": \"package_upload\", \"client_payload\": {\"package_url\": \"${PACKAGE_URL}\"}}"
